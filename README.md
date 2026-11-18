@@ -61,6 +61,8 @@ npm run prisma:deploy   # applies committed migrations only
 npm start               # runs compiled JS from dist/
 ```
 
+Vercel deploys both services from the root `vercel.json`. On the backend service, set `DATABASE_URL`, `SESSION_SECRET`, and `CLIENT_URL` for Production and Preview; add approved preview origins to `CORS_ALLOWED_ORIGINS`. Do not set `PORT`; Vercel provides it and sets `VERCEL=1` to disable `app.listen()`.
+
 ## Configuration
 
 All configuration lives in `backend/.env` (see `.env.example`). Required values:

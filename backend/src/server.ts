@@ -18,10 +18,13 @@ try {
   const diag = express();
   diag.disable("x-powered-by");
   diag.use((_req, res) => {
+    // Generic body only: startup errors can contain connection strings,
+    // filesystem paths, or other deployment details. Keep diagnostics in
+    // server logs and never return them to the client.
     res.status(500).json({
       error: {
         code: "SERVER_BOOT_ERROR",
-        message: err instanceof Error ? err.message : String(err),
+        message: "The server failed to initialize.",
       },
     });
   });
