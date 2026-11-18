@@ -3,7 +3,6 @@ import path from "node:path";
 import cookieParser from "cookie-parser";
 import cors from "cors";
 import express from "express";
-import type { Request } from "express";
 import helmet from "helmet";
 import { fileURLToPath } from "node:url";
 import { env } from "./config/env.js";
@@ -63,41 +62,25 @@ export function createApp(): express.Express {
     }),
   );
 
-  // CORS: credentials enabled for cookies. Same-origin SPA requests (the
-  // browser sends Origin on POSTs) are accepted by matching the request's
-  // own host — whether this service serves the SPA itself or the hosting
-  // platform's edge serves it — so a slightly wrong CLIENT_URL cannot lock
-  // out the admin. In development the common Vite dev/preview hosts are
-  // allowed too.
-  const devOrigins = [
-    env.clientUrl,
-    "http://localhost:5173",
-    "http://127.0.0.1:5173",
-    "http://localhost:4173",
-    "http://127.0.0.1:4173",
-  ];
+  // CORS: credentials enabled for cookies, but only exact, explicitly
+  // configured origins are reflected. CLIENT_URL is the primary allowed
+  // origin; CORS_ALLOWED_ORIGINS adds specific preview/deployment origins.
+  // Forwarded headers are deliberately ignored here — they are client
+  // controlled unless a trusted proxy strips/overwrites them, so they must
+  // never grant cross-origin access.
+  const allowedOrigins = new Set<string>(
+    [env.clientUrl, ...env.corsAllowedOrigins].map((configured) => {
+      try {
+        return new URL(configured).origin;
+      } catch {
+        throw new Error(`Invalid CORS origin configured: ${configured}`);
+      }
+    }),
+  );
   app.use(
     cors((req, callback) => {
       const origin = req.headers.origin;
-      const rawXForwardedHost = req.headers["x-forwarded-host"];
-      const forwardedHost = typeof rawXForwardedHost === "string" ? rawXForwardedHost.split(",")[0]?.trim() : undefined;
-      const host = forwardedHost || req.headers.host;
-      const rawXForwardedProto = req.headers["x-forwarded-proto"];
-      const forwardedProto = typeof rawXForwardedProto === "string" ? rawXForwardedProto.split(",")[0]?.trim() : undefined;
-      const proto = forwardedProto || (req as Request).protocol;
-      const sameOrigin =
-        origin !== undefined &&
-        host !== undefined &&
-        (origin === `${proto}://${host}` || origin === `https://${host}` || origin === `http://${host}`);
-      const isPlatformOrigin =
-        origin !== undefined &&
-        (/^https:\/\/([a-zA-Z0-9-]+\.)?vercel\.app$/.test(origin) ||
-          /^https:\/\/([a-zA-Z0-9-]+\.)?onrender\.com$/.test(origin));
-      const allowed =
-        origin === undefined ||
-        sameOrigin ||
-        isPlatformOrigin ||
-        (env.isProduction ? origin === env.clientUrl : devOrigins.includes(origin));
+      const allowed = origin !== undefined && allowedOrigins.has(origin);
       callback(null, {
         origin: allowed,
         credentials: true,

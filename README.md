@@ -73,6 +73,7 @@ All configuration lives in `backend/.env` (see `.env.example`). Required values:
 | `SESSION_TTL_HOURS` | Session lifetime; sliding expiry (default 8). |
 | `BCRYPT_ROUNDS` | bcrypt cost factor (default 12; tests use 4). |
 | `CLIENT_URL` | Allowed browser origin for CORS (default `http://localhost:5173`). |
+| `CORS_ALLOWED_ORIGINS` | Comma-separated exact origins allowed in addition to `CLIENT_URL` (for approved preview/deployment URLs). Wildcards are rejected. |
 | `PUBLIC_BASE_URL` | Public origin of this API; used to build media URLs (default `http://localhost:5000`). |
 | `SHADOW_DATABASE_URL` | Separate DB for Prisma `migrate dev` shadow schema. |
 | `TEST_DATABASE_URL` | Database the test suite runs against. |
@@ -236,6 +237,7 @@ bruno/                        # API contract + runnable collection
 - [ ] `NODE_ENV=production` (enables HSTS, Secure cookies, trust proxy, disables seed).
 - [ ] Strong `SESSION_SECRET` (unique per deployment).
 - [ ] `CLIENT_URL` / `PUBLIC_BASE_URL` set to real origins.
+- [ ] Add explicitly approved preview/deployment origins to `CORS_ALLOWED_ORIGINS` (wildcards are rejected).
 - [ ] Run `npm run prisma:deploy`, not `migrate dev`.
 - [ ] Configure Cloudinary (or accept local disk + serve `/uploads` from a CDN).
 - [ ] Ship behind HTTPS and consider a shared Redis store if you scale beyond one process (rate limiters are per-instance).

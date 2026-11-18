@@ -23,6 +23,37 @@ function parsePositiveInt(name: string, fallback: string): number {
   return parsed;
 }
 
+function parseOriginList(name: string): string[] {
+  const raw = process.env[name];
+  if (raw === undefined || raw.trim() === "") return [];
+
+  return raw
+    .split(",")
+    .map((entry) => entry.trim())
+    .filter((entry) => entry !== "")
+    .map((entry) => {
+      if (entry.includes("*")) {
+        throw new Error(`Environment variable ${name} must not contain wildcard origins.`);
+      }
+      const candidate = entry.replace(/\/+$/, "");
+      let parsed: URL;
+      try {
+        parsed = new URL(candidate);
+      } catch {
+        throw new Error(`Environment variable ${name} contains an invalid origin: ${entry}`);
+      }
+      if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+        throw new Error(`Environment variable ${name} only supports http/https origins: ${entry}`);
+      }
+      if (parsed.origin !== candidate) {
+        throw new Error(
+          `Environment variable ${name} must contain origins only (no paths, query strings, or fragments): ${entry}`,
+        );
+      }
+      return parsed.origin;
+    });
+}
+
 const nodeEnv = process.env.NODE_ENV?.trim() || "development";
 
 export const env = {
@@ -36,6 +67,7 @@ export const env = {
   sessionTtlHours: parsePositiveInt("SESSION_TTL_HOURS", "8"),
   bcryptRounds: parsePositiveInt("BCRYPT_ROUNDS", "12"),
   clientUrl: optionalEnv("CLIENT_URL", "http://localhost:5173").replace(/\/+$/, ""),
+  corsAllowedOrigins: parseOriginList("CORS_ALLOWED_ORIGINS"),
   cloudinary: {
     cloudName: process.env.CLOUDINARY_CLOUD_NAME?.trim() || "",
     apiKey: process.env.CLOUDINARY_API_KEY?.trim() || "",
