@@ -100,10 +100,6 @@ Keep `SHADOW_DATABASE_URL` and `TEST_DATABASE_URL` on separate, disposable datab
 
 Start the backend (`cd backend && npm run dev`, default `PORT=5000`) and the frontend (`cd frontend && npm run dev`, default port `5173`). The Vite dev server proxies `/api/*` to `BACKEND_URL` (set in `frontend/.env` or the shell; defaults to `http://localhost:5000`). Set `backend/.env` `CLIENT_URL` to the frontend origin (`http://localhost:5173`) so credentialed CORS requests are allowed. Point `VITE_API_URL` at `http://localhost:5000/api/v1` only for direct cross-origin calls; leave it unset for same-origin `/api/v1`.
 
-### Vercel services deployment
-
-Root `vercel.json` defines two services: `backend` (Express, `root: "backend"`, `entrypoint: "src/server.ts"`, `buildCommand: "npm run prisma:generate"`) and `frontend` (Vite, `root: "frontend"`). Top-level rewrites send `/api/(.*)` to `backend` and everything else to `frontend`, so the browser uses the same-origin `/api/v1` path; leave `VITE_API_URL` unset. `backend/src/server.ts` exports the Express app when `VERCEL=1` and listens on `PORT` only for local/standalone runs. `frontend` declares a service binding to `backend` as `BACKEND_URL` for `vercel dev`'s proxy and internal calls; Vercel injects it at runtime, so do not set `BACKEND_URL` manually in Vercel. Set `DATABASE_URL`, `SESSION_SECRET`, `CLIENT_URL` (and `PUBLIC_BASE_URL` if needed) in the Vercel project environment, then run `vercel dev` to test all services together.
-
 ## Scripts
 
 | Script | What it does |
@@ -246,7 +242,7 @@ bruno/                        # API contract + runnable collection
 
 - [ ] `NODE_ENV=production` (enables HSTS, trust proxy, and Secure cookies when `CLIENT_URL` is https; disables seed).
 - [ ] Strong `SESSION_SECRET` (unique per deployment).
-- [ ] `CLIENT_URL` / `PUBLIC_BASE_URL` set to real, browser-accessible origins (no `localhost` or `0.0.0.0`); leave frontend `VITE_API_URL` unset so requests stay same-origin on `/api/v1` (for Vercel, set `CLIENT_URL` to the deployment origin).
+- [ ] `CLIENT_URL` / `PUBLIC_BASE_URL` set to real, browser-accessible origins (no `localhost` or `0.0.0.0`); leave frontend `VITE_API_URL` unset so requests stay same-origin on `/api/v1`.
 - [ ] Add explicitly approved preview/deployment origins to `CORS_ALLOWED_ORIGINS` (wildcards are rejected).
 - [ ] Run `npm run prisma:deploy`, not `migrate dev`.
 - [ ] Configure Cloudinary (or accept local disk + serve `/uploads` from a CDN).
