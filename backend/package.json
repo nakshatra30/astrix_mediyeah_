@@ -9,7 +9,8 @@
   },
   "scripts": {
     "dev": "tsx watch src/server.ts",
-    "build": "prisma generate && tsc -p tsconfig.build.json",
+    "build": "prisma generate && npm run bundle:sanitize && tsc -p tsconfig.build.json",
+    "bundle:sanitize": "node scripts/bundle-sanitize.mjs",
     "start": "node dist/server.js",
     "admin:create": "tsx src/scripts/admin-create.ts",
     "db:seed:dev": "tsx src/scripts/seed-dev.ts",
@@ -44,6 +45,7 @@
     "@types/multer": "^2.3.0",
     "@types/sanitize-html": "^2.16.2",
     "@types/supertest": "^7.2.1",
+    "esbuild": "^0.28.2",
     "prisma": "7.10.1",
     "supertest": "^7.3.2",
     "tsx": "^4.23.15",

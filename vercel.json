@@ -5,7 +5,7 @@
       "root": "backend",
       "framework": "express",
       "entrypoint": "src/server.ts",
-      "buildCommand": "npm run prisma:generate"
+      "buildCommand": "npm run prisma:generate && npm run bundle:sanitize"
     },
     "frontend": {
       "root": "frontend",

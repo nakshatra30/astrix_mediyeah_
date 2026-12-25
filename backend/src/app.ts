@@ -125,3 +125,14 @@ export function createApp(): express.Express {
 
   return app;
 }
+
+let vercelApp: express.Express | undefined;
+
+export default function handler(
+  req: express.Request,
+  res: express.Response,
+  next: express.NextFunction,
+): void {
+  vercelApp ??= createApp();
+  vercelApp(req, res, next);
+}
