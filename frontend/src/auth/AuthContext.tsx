@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { ApiError, errorMessage } from "../api/client";
 import * as authApi from "../api/auth";
 import type { AdminUser } from "../api/types";
 
@@ -8,6 +9,8 @@ interface AuthContextValue {
   status: AuthStatus;
   user: AdminUser | null;
   csrfToken: string | null;
+  /** Non-401 failure while checking the session (never swallowed as a normal logout). */
+  bootstrapError: string | null;
   login: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   /** Drop local session state (e.g. after a 401 from any call). */
@@ -36,6 +39,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<AuthStatus>("loading");
   const [user, setUser] = useState<AdminUser | null>(null);
   const [csrfToken, setCsrfToken] = useState<string | null>(null);
+  const [bootstrapError, setBootstrapError] = useState<string | null>(null);
 
   // Bootstrap: validate any existing session cookie and pull the CSRF token.
   useEffect(() => {
@@ -48,8 +52,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setCsrfToken(me.csrfToken);
         setStatus("authenticated");
       })
-      .catch(() => {
+      .catch((err: unknown) => {
         if (cancelled) return;
+        if (err instanceof ApiError && err.status === 401) {
+          setBootstrapError(null);
+          setStatus("unauthenticated");
+          return;
+        }
+        const message = errorMessage(err);
+        console.error("[astrix-admin] session check failed:", err);
+        setBootstrapError(message);
         setStatus("unauthenticated");
       });
     return () => {
@@ -87,8 +99,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [expire]);
 
   const value = useMemo<AuthContextValue>(
-    () => ({ status, user, csrfToken, login, logout, expire }),
-    [status, user, csrfToken, login, logout, expire],
+    () => ({ status, user, csrfToken, bootstrapError, login, logout, expire }),
+    [status, user, csrfToken, bootstrapError, login, logout, expire],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

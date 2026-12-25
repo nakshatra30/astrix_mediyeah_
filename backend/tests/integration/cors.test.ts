@@ -9,14 +9,14 @@ const HEALTH = `${BASE}/health`;
 const APPROVED_ORIGINS = [
   "http://localhost:5173",
   "https://staging.astrix.example",
-  "https://astrix-preview-abc.vercel.app",
+  "https://preview.astrix.example",
 ];
 
-// Platform-shaped origins that were never explicitly approved.
+// Origins that were never explicitly approved.
 const BLOCKED_ORIGINS = [
-  "https://unrelated-project.vercel.app",
-  "https://unrelated-app.onrender.com",
-  "https://astrix-preview-abc.vercel.app.evil.example",
+  "https://unrelated-preview.example",
+  "https://unrelated-app.example",
+  "https://preview.astrix.example.evil.example",
   "https://evil.example.com",
 ];
 

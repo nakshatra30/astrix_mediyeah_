@@ -6,13 +6,33 @@
 
 import type { Paginated } from "./types";
 
-/* The API is always reached with a relative path: in production the
-   platform routes /api/* to the backend service, and in development the
-   Vite dev server proxies /api to the local backend (see vite.config.ts).
-   VITE_API_URL overrides either when set. */
+/* The API is reached with a relative path by default: in production the
+   backend serves the built SPA and /api/*, and in development the Vite dev
+   server proxies /api to the local backend (see vite.config.ts).
+   VITE_API_URL overrides either when set and must be a browser-accessible
+   origin (never 0.0.0.0, which is bind-only and triggers ERR_ADDRESS_INVALID). */
 const fallbackApiUrl = "/api/v1";
 
-export const API_URL = import.meta.env.VITE_API_URL ?? fallbackApiUrl;
+function resolveApiUrl(raw: string | undefined): string {
+  const value = raw?.trim().replace(/\/+$/, "");
+  if (!value) return fallbackApiUrl;
+  if (/^https?:\/\//i.test(value)) {
+    let hostname: string;
+    try {
+      hostname = new URL(value).hostname;
+    } catch {
+      throw new Error(`Invalid VITE_API_URL: ${value}`);
+    }
+    if (hostname === "0.0.0.0" || hostname === "::" || hostname === "[::]") {
+      throw new Error(
+        "VITE_API_URL must be a browser-accessible backend URL (e.g. http://localhost:5000/api/v1), not 0.0.0.0.",
+      );
+    }
+  }
+  return value;
+}
+
+export const API_URL = resolveApiUrl(import.meta.env.VITE_API_URL);
 
 export interface ApiErrorShape {
   code: string;

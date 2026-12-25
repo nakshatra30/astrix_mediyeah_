@@ -61,7 +61,7 @@ npm run prisma:deploy   # applies committed migrations only
 npm start               # runs compiled JS from dist/
 ```
 
-Vercel deploys both services from the root `vercel.json`. On the backend service, set `DATABASE_URL`, `SESSION_SECRET`, and `CLIENT_URL` for Production and Preview; add approved preview origins to `CORS_ALLOWED_ORIGINS`. Do not set `PORT`; Vercel provides it and sets `VERCEL=1` to disable `app.listen()`.
+The backend is a standalone Express server (`npm start` runs `dist/server.js`). Set `DATABASE_URL`, `SESSION_SECRET`, `CLIENT_URL`, and `PORT` in `backend/.env` (or the host environment); add approved preview origins to `CORS_ALLOWED_ORIGINS`. Point the frontend at it via the Vite dev proxy (`BACKEND_URL`) or by serving the built SPA from the backend in production.
 
 ## Configuration
 
@@ -76,7 +76,7 @@ All configuration lives in `backend/.env` (see `.env.example`). Required values:
 | `BCRYPT_ROUNDS` | bcrypt cost factor (default 12; tests use 4). |
 | `CLIENT_URL` | Allowed browser origin for CORS (default `http://localhost:5173`). |
 | `CORS_ALLOWED_ORIGINS` | Comma-separated exact origins allowed in addition to `CLIENT_URL` (for approved preview/deployment URLs). Wildcards are rejected. |
-| `PUBLIC_BASE_URL` | Public origin of this API; used to build media URLs (default `http://localhost:5000`). |
+| `PUBLIC_BASE_URL` | Browser-accessible origin of this API; printed at startup and used to build media URLs (default `http://localhost:PORT`). Never set to `0.0.0.0` — that address is only for binding the server socket. |
 | `SHADOW_DATABASE_URL` | Separate DB for Prisma `migrate dev` shadow schema. |
 | `TEST_DATABASE_URL` | Database the test suite runs against. |
 
@@ -95,6 +95,10 @@ postgresql://<role>:<password>@<endpoint-host>/<database>?sslmode=require
 Keep `SHADOW_DATABASE_URL` and `TEST_DATABASE_URL` on separate, disposable databases (e.g. `astrix_shadow`, `astrix_test`).
 
 > **Note:** `prisma.config.ts` reads `DATABASE_URL`, so a fresh clone needs `.env` in place before `npm run prisma:generate` works.
+
+### Local frontend/backend URLs
+
+Start the backend (`cd backend && npm run dev`, default `PORT=5000`) and the frontend (`cd frontend && npm run dev`, default port `5173`). The Vite dev server proxies `/api/*` to `BACKEND_URL` (set in `frontend/.env` or the shell; defaults to `http://localhost:5000`). Set `backend/.env` `CLIENT_URL` to the frontend origin (`http://localhost:5173`) so credentialed CORS requests are allowed. Point `VITE_API_URL` at `http://localhost:5000/api/v1` only for direct cross-origin calls; leave it unset for same-origin `/api/v1`.
 
 ## Scripts
 
@@ -236,9 +240,9 @@ bruno/                        # API contract + runnable collection
 
 ## Production checklist
 
-- [ ] `NODE_ENV=production` (enables HSTS, Secure cookies, trust proxy, disables seed).
+- [ ] `NODE_ENV=production` (enables HSTS, trust proxy, and Secure cookies when `CLIENT_URL` is https; disables seed).
 - [ ] Strong `SESSION_SECRET` (unique per deployment).
-- [ ] `CLIENT_URL` / `PUBLIC_BASE_URL` set to real origins.
+- [ ] `CLIENT_URL` / `PUBLIC_BASE_URL` set to real, browser-accessible origins (no `localhost` or `0.0.0.0`); leave frontend `VITE_API_URL` unset so requests stay same-origin on `/api/v1`.
 - [ ] Add explicitly approved preview/deployment origins to `CORS_ALLOWED_ORIGINS` (wildcards are rejected).
 - [ ] Run `npm run prisma:deploy`, not `migrate dev`.
 - [ ] Configure Cloudinary (or accept local disk + serve `/uploads` from a CDN).

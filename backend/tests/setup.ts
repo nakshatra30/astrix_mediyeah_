@@ -15,7 +15,7 @@ process.env.DATABASE_URL = testDatabaseUrl;
 process.env.NODE_ENV = "test";
 process.env.BCRYPT_ROUNDS = "4"; // keep auth tests fast; tests hash their own fixtures
 
-// Deterministic CORS fixture: one non-platform preview origin and one
-// explicitly approved Vercel preview origin. Everything else stays blocked.
+// Deterministic CORS fixture: two explicitly approved origins.
+// Everything else stays blocked.
 process.env.CORS_ALLOWED_ORIGINS =
-  "https://staging.astrix.example,https://astrix-preview-abc.vercel.app";
+  "https://staging.astrix.example,https://preview.astrix.example";

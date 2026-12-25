@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import bcrypt from "bcrypt";
 import type { Request, Response } from "express";
-import { env } from "../../config/env.js";
+import { env, sessionCookieSecure } from "../../config/env.js";
 import { prisma } from "../../config/prisma.js";
 import { ApiError, sendData } from "../../utils/api.js";
 import { sessionTtlMs } from "../../middleware/session.js";
@@ -17,7 +17,7 @@ const DUMMY_HASH = bcrypt.hashSync(randomBytes(24).toString("base64"), env.bcryp
 function sessionCookieOptions(expiresAt: Date) {
   return {
     httpOnly: true,
-    secure: env.isProduction,
+    secure: sessionCookieSecure(),
     sameSite: "lax" as const,
     path: "/",
     expires: expiresAt,

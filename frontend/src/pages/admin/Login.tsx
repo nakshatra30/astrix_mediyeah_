@@ -7,7 +7,7 @@ import { Button } from "../../components/ui/Button";
 import { Field } from "../../components/ui/Field";
 
 export function AdminLogin() {
-  const { login, status } = useAuth();
+  const { login, status, bootstrapError } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [email, setEmail] = useState("");
@@ -56,10 +56,10 @@ export function AdminLogin() {
           </p>
         </div>
 
-        {error !== "" ? (
+        {error !== "" || bootstrapError !== null ? (
           <div className="login-alert" role="alert">
             <AlertTriangle size={16} aria-hidden="true" />
-            <span>{error}</span>
+            <span>{error !== "" ? error : bootstrapError}</span>
           </div>
         ) : null}
 
