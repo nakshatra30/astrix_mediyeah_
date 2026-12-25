@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 
 export default defineConfig(({ mode }) => {
   const loaded = loadEnv(mode, process.cwd(), "");
-  const backendUrl = process.env.BACKEND_URL ?? loaded.BACKEND_URL ?? `http://localhost:${process.env.PORT ?? "5000"}`;
+  const backendUrl = process.env.BACKEND_URL ?? loaded.BACKEND_URL ?? `http://127.0.0.1:${process.env.PORT ?? "5000"}`;
 
   return {
     plugins: [react()],
